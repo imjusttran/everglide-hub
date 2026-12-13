@@ -6,7 +6,7 @@ const GAP = 4;
  * Renders the key matrix. The view is dumb: the owner passes keys and a render callback and
  * listens to `onPick` / `onMarquee` for selection.
  */
-export function createKeyboardView({ onPick, onMarquee }) {
+export function createKeyboardView({ onPick, onMarquee, onDouble }) {
   const kbd = h('div', { class: 'kbd' });
   const marquee = h('div', { class: 'marquee hidden' });
   const wrap = h('div', { class: 'kbd-wrap' }, kbd, marquee);
@@ -49,6 +49,7 @@ export function createKeyboardView({ onPick, onMarquee }) {
             clipPath: k.iso ? 'polygon(0 0, 100% 0, 100% 100%, 16.67% 100%, 16.67% 50%, 0 50%)' : '',
           },
           onclick: (e) => onPick?.(k.id, { additive: e.ctrlKey || e.metaKey || e.shiftKey }),
+          ondblclick: () => onDouble?.(k.id),
         },
         fill,
         cap,

@@ -89,7 +89,7 @@ async function renderConnect(error) {
       h(
         'div',
         { class: 'connect-card' },
-        h('img', { src: 'favicon.svg', width: 56, height: 56, alt: '' }),
+        h('div', { class: 'wordmark big' }, t('appName')),
         h('h1', null, t('connectTitle')),
         h('p', { class: 'muted' }, t('connectText')),
         !supported ? h('p', { class: 'notice err' }, t('noHid')) : null,
@@ -201,6 +201,19 @@ function renderShell() {
       else app.selected = new Set([id]);
       refresh();
     },
+    onDouble: (id) => {
+      const key = s.keys.find((k) => k.id === id);
+      const same = (k) => {
+        if (app.tab === 'actuation') {
+          const a = s.perf.get(k.id);
+          const b = s.perf.get(id);
+          return !!a && !!b && ['mode', 'normalPress', 'normalRelease', 'rtFirstTouch', 'rtPress', 'rtRelease', 'pressDeadStroke', 'releaseDeadStroke'].every((f) => Math.abs(a[f] - b[f]) < 1e-6);
+        }
+        return s.codeAt(app.layer, k) === s.codeAt(app.layer, key);
+      };
+      app.selected = new Set(s.keys.filter(same).map((k) => k.id));
+      refresh();
+    },
     onMarquee: (ids, additive) => {
       const usable = ids.filter((id) => app.tab !== 'actuation' || s.perf.get(id));
       app.selected = additive ? new Set([...app.selected, ...usable]) : new Set(usable);
@@ -223,22 +236,36 @@ function renderShell() {
       'div',
       { class: 'shell' },
       h(
-        'aside',
-        { class: 'side' },
-        h('div', { class: 'brand' }, h('img', { src: 'favicon.svg', width: 32, height: 32, alt: '' }), h('div', null, h('b', null, t('appName')), h('small', null, t('unofficial')))),
+        'header',
+        { class: 'top' },
+        h('div', { class: 'wordmark' }, t('appName')),
+        profileTabs(),
+        h(
+          'div',
+          { class: 'top-right' },
+          h('span', { class: 'device-name' }, s.name),
+          s.demo ? h('span', { class: 'badge' }, t('demoBadge')) : null,
+          h('span', { class: 'muted' }, `FW ${s.kb.info.appVersion}`),
+          langSwitch(),
+          h('button', { class: 'link', onclick: disconnect }, t('disconnect')),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'body' },
         h(
           'nav',
-          { class: 'nav' },
+          { class: 'rail', 'aria-label': 'Sections' },
           tabs.map(([id, ic, label]) =>
             h(
               'button',
               {
-                class: 'nav-btn' + (app.tab === id ? ' on' : ''),
+                class: 'rail-btn' + (app.tab === id ? ' on' : ''),
                 dataset: { tab: id },
                 onclick: () => {
                   app.tab = id;
                   if (id === 'actuation') app.selected = new Set([...app.selected].filter((k) => s.perf.get(k)));
-                  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
+                  document.querySelectorAll('.rail-btn').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
                   refresh();
                 },
               },
@@ -247,31 +274,12 @@ function renderShell() {
             ),
           ),
         ),
-        h('div', { class: 'side-foot' }, langSwitch(), h('button', { class: 'btn ghost small', onclick: disconnect }, t('disconnect'))),
-      ),
-      h(
-        'main',
-        { class: 'main' },
-        h(
-          'header',
-          { class: 'top' },
-          h(
-            'div',
-            { class: 'device' },
-            h('b', null, s.name),
-            s.demo ? h('span', { class: 'badge' }, t('demoBadge')) : null,
-            h('span', { class: 'muted small' }, `FW ${s.kb.info.appVersion} · ${t('keyCount', s.keys.length)}`),
-          ),
-          profileTabs(),
-        ),
-        h('section', { class: 'stage' }, toolbar(), app.kv.el),
-        app.panel,
+        h('main', { class: 'main' }, h('section', { class: 'stage' }, toolbar(), app.kv.el), app.panel),
       ),
     ),
   );
   refresh();
 }
-
 function profileTabs() {
   const s = app.session;
   const box = h('div', { class: 'profiles', role: 'tablist', 'aria-label': t('profile') });
